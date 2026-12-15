@@ -1,45 +1,57 @@
-source 'https://rubygems.org'
+source "https://rubygems.org"
 
 gemspec
 
-git 'https://github.com/refinery/refinerycms', branch: 'master' do
-  gem 'refinerycms'
+gem 'rails', ENV['RAILS_VERSION'] if ENV['RAILS_VERSION']
 
-  group :development, :test do
-    gem 'refinerycms-testing'
+git "https://github.com/refinery/refinerycms", branch: "main" do
+  gem "refinerycms"
+
+  group :test do
+    gem "refinerycms-testing"
   end
+end
+
+# Database Configuration
+if !ENV["CI"] || ENV["DB"] == "sqlite3"
+  gem "activerecord-jdbcsqlite3-adapter", :platform => :jruby
+  gem "sqlite3", :platform => :ruby
+end
+
+if !ENV["CI"] || ENV["DB"] == "mysql"
+  gem "activerecord-jdbcmysql-adapter", :platform => :jruby
+  gem "jdbc-mysql", "= 5.1.13", :platform => :jruby
+  gem "mysql2", :platform => :ruby
+end
+
+if !ENV["CI"] || ENV["DB"] == "postgresql"
+  gem "activerecord-jdbcpostgresql-adapter", :platform => :jruby
+  gem "pg", :platform => :ruby
+end
+
+gem "jruby-openssl", :platform => :jruby
+
+group :assets do
+  gem "sass-rails"
+  gem "coffee-rails"
+  gem "uglifier"
 end
 
 gem 'listen'
 
-# Database Configuration
-unless ENV['CI']
-  gem 'activerecord-jdbcsqlite3-adapter', '>= 1.3.0.rc1', platform: :jruby
-  gem 'sqlite3', platform: :ruby
-end
+# Ruby 3.4+ extracted mutex_m from stdlib, but older Rails versions need it
+gem 'mutex_m' if RUBY_VERSION >= '3.4' && ENV['RAILS_VERSION']&.match?(/^~> [67]\./)
 
-if !ENV['CI'] || ENV['DB'] == 'mysql'
-  group :mysql do
-    gem 'activerecord-jdbcmysql-adapter', '>= 1.3.0.rc1', platform: :jruby
-    gem 'mysql2', platform: :ruby
-  end
-end
-
-if !ENV['CI'] || ENV['DB'] == 'postgresql'
-  group :postgres, :postgresql do
-    gem 'activerecord-jdbcpostgresql-adapter', '>= 1.3.0.rc1', platform: :jruby
-    gem 'pg', platform: :ruby
-  end
-end
+gem 'json', '< 3' if ENV['RAILS_VERSION']&.match?(/^~> (6|7|8\.0)\./)
 
 group :test do
-  gem 'launchy'
-  gem 'pry'
-  gem 'selenium-webdriver', require: false
+  gem "database_cleaner-active_record"
+  gem "launchy"
+  gem "pry"
+  gem "puma"
 end
 
-# Refinery/rails should pull in the proper versions of these
-group :assets do
-  gem 'sass-rails'
-  gem 'uglifier'
+# Load local gems according to Refinery developer preference.
+if File.exist? local_gemfile = File.expand_path("../.gemfile", __FILE__)
+  eval File.read(local_gemfile)
 end

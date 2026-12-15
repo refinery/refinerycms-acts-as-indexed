@@ -3,3 +3,6 @@ spec/dummy
 .bundle
 
 *.log
+
+# Local Gemfile for developing without sharing dependencies
+.gemfile
